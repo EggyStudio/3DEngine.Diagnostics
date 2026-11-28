@@ -211,4 +211,28 @@ public class RegistryTests
         Assert.Throws<ArgumentException>(() => registry.Add(new Setting<bool>("render.vsync", "Again.", true)));
         Assert.Equal([("render.vsync", true)], seen);
     }
+
+    [Fact]
+    public void Reset_All_Resets_The_Settings_That_Take_A_Set_And_Counts_Those_That_Were_Changed()
+    {
+        var registry = new Registry();
+        var scale = new Setting<int>("render.scale", "The scale.", 4);
+        var name = new Setting<string>("name", "The name.", "Player");
+        registry.Add(scale);
+        registry.Add(name);
+        registry.Add(new Setting<int>("render.fixed", "A number.", 1) { ReadOnly = true });
+        registry.Add(new Setting<int>("render.busy", "A number.", 1) { Lock = () => "Busy." });
+        Assert.Equal("0 settings reset.", registry.Run("reset all").Text);
+
+        registry.Run("render.scale 9");
+        Assert.Equal("1 setting reset.", registry.Run("reset all").Text);
+        Assert.Equal(4, scale.Value);
+
+        registry.Run("render.scale 9");
+        registry.Run("name Lantern");
+        Assert.Equal("2 settings reset.", registry.Run("reset all").Text);
+        Assert.Equal(("Player", 4), (name.Value, scale.Value));
+        Assert.Equal(Answer.BadArgument, registry.Run("reset all more").Code);
+        Assert.Contains("reset all", registry.Run("help reset").Text);
+    }
 }

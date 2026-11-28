@@ -24,6 +24,7 @@ Command? FindCommand(string name);                       // The command of a nam
 Setting? FindSetting(string name);                       // The setting of a name, or null
 IReadOnlyList<string> Starting(string prefix);           // The names of the commands and the settings that begin with a prefix, in order
 Answer Run(string line);                                 // Runs a line, a command or the reading or setting of a setting
+Answer ResetAll();                                       // Sets every setting that takes a set back to its default, each through its own Reset, and says how many stood off their default and were reset
 event Action<Setting>? SettingAdded;                     // Raised after a setting is added, on the thread that added it and outside the registry's lock, so a handler finds the setting by its name and may add or remove others
 
 record Command                                           // One console command, its name, what it does, the words it takes and what runs it

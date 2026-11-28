@@ -151,6 +151,17 @@ documents, the skeleton, the design, the code, then the engines taking it.
     top edge when moving up, by keys and by the pad alike; a test of the model's visible window
     following the selection. One commit, small.
 
+
+15. **A reset-all row on the settings panel.** Asked on 2026-11-28, a player who has changed many
+    settings by hand having no quick way back. The panel's first page gains an action row at its
+    foot, "Reset all settings", which on accept puts every setting that is not read only or locked
+    back to its default, through each setting's own reset so the hosts' setters run and the file is
+    written with no changed values left, and shows in the answer line how many were reset; a setting
+    that takes effect at the next start says so as it does today. The console gains the same as
+    `reset all` beside `reset <name>`. Tests hold a registry with changed, read-only and locked
+    settings reset, the count, and the file afterward holding none of them. The cheatsheet and the
+    README follow. One commit, small, this module's session's when it is started.
+
 ## Verdicts
 
 None yet.
@@ -272,3 +283,11 @@ is the first row shown, which follows the selection by the least it can, one dow
 and one up at the first, by keys and by the pad alike, and which each page keeps. `ImGuiPanel` sets
 the count from its window, draws only those rows, so no scroll bar stands, and says which rows of
 how many it shows. Tests hold the model's window and the ImGui panel on a long page by both inputs.
+
+Item 15, done. `Registry.ResetAll()` resets each setting that is not read only or locked through
+its own `Reset`, and answers how many stood off their default and were reset, with how many of
+those wait for the next start and any a host refused by name. The console's `reset all` runs it,
+so a setting named `all` has no short form of reset, and the panel's first page ends in the row
+"Reset all settings", shown where the registry holds a setting that takes a set. A row of a page a
+host builds is unchanged. Tests hold the count, the locked and read only settings left alone, the
+host's setter run, and the file holding the locked setting's line alone.

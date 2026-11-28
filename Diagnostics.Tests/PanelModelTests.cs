@@ -38,11 +38,14 @@ public class PanelModelTests
                 new(PanelRowKind.Page, "sound", "", false, false, false),
                 new(PanelRowKind.Text, "Game", "", false, false, false),
                 new(PanelRowKind.Action, "Quit", "", false, false, false),
+                new(PanelRowKind.Action, "Reset all settings", "", false, false, false),
             ],
             panel.Rows);
 
-        // Down passes the row of text, and stays at the last row.
-        Press(panel, PanelInput.Down, PanelInput.Down, PanelInput.Down, PanelInput.Down);
+        // Down passes the row of text, and stays at the last row, the reset's at the foot.
+        Press(panel, PanelInput.Down, PanelInput.Down, PanelInput.Down, PanelInput.Down, PanelInput.Down);
+        Assert.Equal(5, panel.Selected);
+        panel.Press(PanelInput.Up);
         Assert.Equal(4, panel.Selected);
         panel.Press(PanelInput.Accept);
         Assert.Equal("Bye.", panel.Answer?.Text);
@@ -139,7 +142,7 @@ public class PanelModelTests
         var page = new PanelPage("About").AddText("A game.").Add(registry.FindSetting("render.vsync")!, "Vertical sync");
         panel.Root.AddPage(page);
         registry.Add(new Setting<bool>("audio.mute", "Whether the game is silent.", false));
-        Assert.Equal(["audio", "general", "render", "sound", "About"], panel.Rows.Select(row => row.Label));
+        Assert.Equal(["audio", "general", "render", "sound", "About", "Reset all settings"], panel.Rows.Select(row => row.Label));
 
         Press(panel, PanelInput.Down, PanelInput.Down, PanelInput.Down, PanelInput.Down, PanelInput.Accept);
         // The first row is text, so the row after it is the selected one.
@@ -367,5 +370,71 @@ public class PanelModelTests
         Assert.InRange(panel.Selected - panel.Top, 0, 1);
         panel.Visible = 0;
         Assert.Equal(0, panel.Top);
+    }
+
+    [Fact]
+    public void The_Row_At_The_Foot_Resets_Every_Setting_That_Takes_A_Set_And_Says_How_Many()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"diagnostics-{Guid.NewGuid():N}", "settings.txt");
+        try
+        {
+            var registry = new Registry();
+            // The file hears the settings added after it reads, as a host's late ones are.
+            using var file = new SettingsFile(path);
+            file.Read(registry);
+            var applied = new List<string>();
+            var locked = true;
+            registry.Add(new Setting<bool>("render.vsync", "Whether a frame waits.", true, set: value => applied.Add($"vsync {value}")));
+            var scale = new Setting<int>("render.scale", "The scale.", 4) { Low = 1, High = 9 };
+            var name = new Setting<string>("name", "The name.", "Player");
+            registry.Add(scale);
+            registry.Add(name);
+            registry.Add(new Setting<bool>("render.hdr", "Whether the frame is HDR.", false) { AtNextStart = true });
+            registry.Add(new Setting<int>("sound.voices", "The voices.", 32) { Lock = () => locked ? "A sound is playing." : null });
+            registry.Add(new Setting<string>("build.version", "The build.", "1.0") { ReadOnly = true });
+            registry.Add(new Setting<int>("sound.music", "The music.", 5));
+            var panel = new PanelModel(registry) { Open = true };
+            var answers = new List<string>();
+            panel.Answered += (name, answer) => answers.Add($"{name}: {answer.Text}");
+
+            Assert.True(registry.Run("render.vsync off").Done);
+            Assert.True(registry.Run("render.scale 7").Done);
+            Assert.True(registry.Run("name Lantern").Done);
+            // The running value is on as the program started with it, so the default waits.
+            Assert.True(registry.FindSetting("render.hdr")!.TryStart("on").Done);
+            locked = false;
+            Assert.True(registry.Run("sound.voices 8").Done);
+            locked = true;
+            // The music stands at its default, so it is not counted, and the file holds the rest.
+            Assert.Contains("name Lantern", File.ReadAllText(path));
+
+            // The row stands last on the first page, and accept runs the registry's reset of all.
+            Assert.Equal("Reset all settings", panel.Rows[^1].Label);
+            for (var i = 0; i < panel.Rows.Count; i++) panel.Press(PanelInput.Down);
+            Assert.Equal(panel.Rows.Count - 1, panel.Selected);
+            panel.Press(PanelInput.Accept);
+
+            Assert.Equal("4 settings reset, 1 of them at the next start.", panel.Answer?.Text);
+            Assert.Equal(["reset all: 4 settings reset, 1 of them at the next start."], answers);
+            Assert.Equal((4, "Player"), (scale.Value, name.Value));
+            Assert.Equal("on", registry.FindSetting("render.vsync")!.Text);
+            Assert.Equal("vsync True", applied[^1]);
+            Assert.Equal(("on", "off"), (registry.FindSetting("render.hdr")!.Text, registry.FindSetting("render.hdr")!.StoredText));
+            // The locked setting stands as it was, and the file holds it alone.
+            Assert.Equal("8", registry.FindSetting("sound.voices")!.StoredText);
+            Assert.Equal("sound.voices 8" + Environment.NewLine, File.ReadAllText(path).ReplaceLineEndings());
+        }
+        finally
+        {
+            if (Path.GetDirectoryName(path) is { } folder && Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void A_Panel_Of_Only_Settings_That_Read_Has_No_Reset_Row()
+    {
+        var registry = new Registry();
+        registry.Add(new Setting<string>("build.version", "The build.", "1.0") { ReadOnly = true });
+        Assert.DoesNotContain(new PanelModel(registry).Rows, row => row.Label == "Reset all settings");
     }
 }

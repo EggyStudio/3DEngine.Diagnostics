@@ -225,6 +225,9 @@ public sealed class PanelModel
         }
     }
 
+    // The row at the first page's foot, which resets every setting through the registry.
+    private static readonly object ResetRow = new();
+
     private int _rootSelected;
     private int _rootTop;
     private int _visible;
@@ -313,6 +316,9 @@ public sealed class PanelModel
                     case string line:
                         Take(line, _registry.Run(line));
                         break;
+                    case var row when ReferenceEquals(row, ResetRow):
+                        Take("reset all", _registry.ResetAll());
+                        break;
                     case PanelPage page:
                         _path.Add((page, 0, 0));
                         break;
@@ -378,6 +384,8 @@ public sealed class PanelModel
         }
 
         entries.AddRange(Root.Entries);
+        // The foot of the first page, which a page of no settings has no use for.
+        if (_registry.Settings.Any(setting => !setting.ReadOnly)) entries.Add((PanelRowKind.Action, "Reset all settings", ResetRow));
         return entries;
     }
 

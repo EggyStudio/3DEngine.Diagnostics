@@ -15,7 +15,8 @@ namespace Diagnostics;
 /// </para>
 /// <para>
 /// A registry is made with three commands of its own, <c>help</c>, <c>list</c> and <c>reset</c>,
-/// which a host removes where it has its own.
+/// which a host removes where it has its own. <c>reset all</c> resets every setting that takes a
+/// set, so a setting named <c>all</c> is reset by no short form.
 /// </para>
 /// <para>
 /// Adding, removing, finding and listing are safe from any thread, so a command is added as an
@@ -39,7 +40,7 @@ public sealed class Registry
         {
             Arguments = [new("prefix", "name", Optional: true)],
         });
-        Add(new Command("reset", "Sets a setting to its default.", "reset <name>", Reset)
+        Add(new Command("reset", "Sets a setting to its default, or every one with all.", "reset <name> | reset all", Reset)
         {
             Arguments = [new("name", "name")],
         });
@@ -208,9 +209,45 @@ public sealed class Registry
         })));
     }
 
+    /// <summary>
+    /// Sets every setting that takes a set back to its default, each through its own
+    /// <see cref="Setting.Reset"/>, and says how many stood off their default and were reset.
+    /// </summary>
+    /// <remarks>
+    /// A setting that only reads, or is locked while this runs, is left as it is, as is one whose
+    /// host refuses the default, which the answer counts and names. A value that waits for the
+    /// next start is counted and said so. Each reset runs the host's setter and reaches the
+    /// settings file as a reset of one does, so the file holds none of the settings reset.
+    /// </remarks>
+    public Answer ResetAll()
+    {
+        var (reset, later, refused) = (0, 0, new List<string>());
+        foreach (var setting in Settings)
+        {
+            if (setting.ReadOnly || setting.Locked is not null || setting.StoredText == setting.DefaultText) continue;
+            var answer = setting.Reset();
+            if (!answer.Done)
+            {
+                refused.Add(setting.Name);
+                continue;
+            }
+
+            reset++;
+            if (setting.PendingText is not null) later++;
+        }
+
+        var said = reset == 1 ? "1 setting reset" : $"{reset} settings reset";
+        if (later > 0) said += $", {later} of them at the next start";
+        if (refused.Count > 0) said += $", and {string.Join(", ", refused)} refused";
+        return new Answer(said + ".");
+    }
+
     private Answer Reset(CommandLine line)
     {
-        if (line.Words.Count != 1) return Answer.Fail(Answer.BadArgument, "reset takes a setting's name.");
+        if (line.Words.Count != 1) return Answer.Fail(Answer.BadArgument, "reset takes a setting's name, or all.");
+        // A setting named all is reset by its name's full form only where no command word is meant,
+        // so the word is the command's.
+        if (line.Words[0] == "all") return ResetAll();
         return FindSetting(line.Words[0])?.Reset()
             ?? Answer.Fail(Answer.NoSuchCommand, $"No setting is named {line.Words[0]}.");
     }

@@ -183,6 +183,11 @@ It stands on these conventions.
   the text as it is typed, accept sets it, and back puts the field away. A refused text leaves the
   field open with its reason in `PanelModel.Answer`. `ImGuiPanel` draws the field in place of the
   value and gives it the keyboard.
+- `Registry.ResetAll`, the console's `reset all` and the row "Reset all settings" at the foot of
+  the panel's first page put every setting that takes a set back to its default, each through its
+  own reset, so the host's setters run and the settings file holds none of them. A setting that
+  only reads or is locked stays as it is. The answer says how many stood off their default and
+  were reset, and how many of those wait for the next start.
 - A page longer than the host's window is shown in part. A host gives `PanelModel.Visible`, how
   many rows it shows, and draws that many from `PanelModel.Top`, which follows the selection by
   the least it can, down at the last row and up at the first, by keys and by a pad alike.

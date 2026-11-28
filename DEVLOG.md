@@ -10,6 +10,7 @@ names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit 
 
 Commits that day
 
+- `0101bef` The panel scrolls its rows to keep the selected one in view.
 - `fab474e` The panel edits a text setting with no offer in a field that writes the setting.
 
 ## 2026-11-23
