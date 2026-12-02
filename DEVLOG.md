@@ -6,6 +6,23 @@ kept under `.github/assets/readings` as WebP files named by their day, each on t
 says, and the notes written beside them as Markdown files named the same way. A line under Done
 names the item of .github/REVIEW.md or .github/REVIEW-ARCHIVE.md and the commit that closed it.
 
+## 2026-12-02
+
+![](.github/assets/readings/2026-12-02-item-16-panel-long-page.webp)
+The settings panel on its first page where the list is longer than the window, the foot row Reset
+all settings selected on the gray band and the title line saying 4-11 of 11, in the popup's opaque
+black on a white sheet.
+
+![](.github/assets/readings/2026-12-02-item-16-panel-text-field.webp)
+The settings panel on the page of the settings named window with the title row open in its field,
+the text Lantern typed over the selected one, in the popup's opaque black on a white sheet.
+
+## 2026-11-28
+
+Commits that day
+
+- `669be6f` The panel and the console reset every setting that takes a set to its default.
+
 ## 2026-11-25
 
 Commits that day

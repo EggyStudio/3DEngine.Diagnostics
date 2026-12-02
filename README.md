@@ -7,10 +7,16 @@
 The console as the ImGui library draws it, its field across the window's whole width at the foot
 and its popup of candidates open below it, joined in one shade, the log above left whole.
 
-![The settings panel on the page of the settings named render, on the popup's opaque black](.github/assets/readings/2026-11-22-item-10-panel-popup-black.webp)
+![The settings panel on a first page longer than its window, at the row that resets every setting](.github/assets/readings/2026-12-02-item-16-panel-long-page.webp)
 
-The settings panel on the page of the settings named render, one row selected, on the opaque black
-of the console's popup.
+The settings panel on a first page longer than its window, the window following the selection to
+the foot row that resets every setting and the title line saying which rows of how many it shows,
+on the opaque black of the console's popup.
+
+![The settings panel with a text setting's row open in its field](.github/assets/readings/2026-12-02-item-16-panel-text-field.webp)
+
+A text setting's row open in its field, the text typed over the selected one, which Enter sets and
+Escape puts away.
 
 Diagnostics is a library an engine takes as a git submodule, for what a developer and a player
 reach at the keyboard, console commands and settings in one registry, and the content of the

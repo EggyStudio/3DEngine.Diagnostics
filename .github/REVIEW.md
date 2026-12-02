@@ -160,7 +160,37 @@ documents, the skeleton, the design, the code, then the engines taking it.
     that takes effect at the next start says so as it does today. The console gains the same as
     `reset all` beside `reset <name>`. Tests hold a registry with changed, read-only and locked
     settings reset, the count, and the file afterward holding none of them. The cheatsheet and the
-    README follow. One commit, small, this module's session's when it is started.
+    README follow. One commit, small, this module's session's when it is started. Done at 669be6f
+    on 2026-11-28, pushed at 17:17, 176 tests green: Registry.ResetAll resets each setting that
+    takes a set through its own reset, the answer counting them and those taking effect at the next
+    start, the console's reset all and the panel's last row on its first page. Its run 46164320207
+    is green on the three systems at 17:19.
+
+16. **The README's captures retaken.** Chosen on 2026-12-02 from the session's read of the tree
+    against the README. The five captures of 2026-11-21 and 22 predate the panel's text field, the
+    page's place line, the reset row and the overlay, so the panel is retaken on a long page with
+    the reset row and the text field gets a capture of its own, in the overlay's neutral look, white
+    ground and dark text where a sheet frames them. One commit.
+
+17. **The overlay drawn in the ImGui part, with the frame times.** Chosen on 2026-12-02 from the
+    session's read of the tree against the README. The overlay's model has four places, sections and
+    the frame statistics, and the ImGui part draws the console and the panel but not the overlay, so
+    each host redraws it; an ImGuiOverlay draws the model in the neutral look, and the frame
+    statistics' last 240 frames draw as a strip beside the numbers, so the engines' own strips and
+    stats go when they next take the module, by the design reply's list. Read against both engines'
+    overlay layouts and captured. One commit.
+
+18. **A host's log reaches the console.** Chosen on 2026-12-02 from the session's read of the tree
+    against the README. The console takes a written line with its level and raises an event, and
+    nothing in the tree feeds it from a host's log; a sink the host binds, a writer or a function
+    taking level and text, with no package taken by the core, and a test that a line written through
+    it shows in the console at its level. One commit.
+
+19. **The command history kept across runs.** Chosen on 2026-12-02 from the session's read of the
+    tree against the README. The history is a hundred lines in memory and goes at exit while the
+    settings file persists; the history is kept beside the settings in the same style and place,
+    read at start and written at exit, bounded by its hundred lines, with a test of the round trip.
+    One commit after item 18.
 
 ## Verdicts
 
@@ -291,3 +321,10 @@ so a setting named `all` has no short form of reset, and the panel's first page 
 "Reset all settings", shown where the registry holds a setting that takes a set. A row of a page a
 host builds is unchanged. Tests hold the count, the locked and read only settings left alone, the
 host's setter run, and the file holding the locked setting's line alone.
+
+Item 16, done. The README opens on the console and on two panel captures taken from the
+drawing tests with `DIAGNOSTICS_PICTURES` set: the panel on a first page longer than its window at
+the foot row that resets every setting, the title line saying 4-11 of 11, and a text setting's row
+open in its field with the text typed. Both stand on the popup's black on a white sheet, and a
+test of the two keeps them drawable on every machine. The render page capture of 2026-11-22 is no
+longer in the README.

@@ -252,6 +252,46 @@ public sealed class ImGuiDrawingTests
     }
 
     [Fact]
+    public void The_Panel_Is_Drawn_On_A_Long_Page_At_Its_Reset_Row_And_With_A_Text_Field_For_Pictures()
+    {
+        var registry = Make();
+        foreach (var group in new[] { "audio", "input", "network", "window", "ui", "world", "physics", "debug" })
+            registry.Add(new Setting<bool>($"{group}.enabled", "Whether the group is on.", true));
+        var panel = new PanelModel(registry) { Open = true };
+        var drawn = new ImGuiPanel(panel);
+        using var frames = new ImGuiFrames(640, 360);
+        void Draw() => drawn.Draw(frames.Size);
+        frames.Frame(Draw);
+        frames.Frame(Draw);
+
+        // The first page is longer than the window, and the foot row is reached by the arrows, the
+        // window following it so the place shows which rows of how many are drawn.
+        var rows = panel.Rows.Count;
+        Assert.True(panel.Visible < rows, $"{panel.Visible} of {rows} rows");
+        for (var i = 1; i < rows; i++) frames.Tap(ImGuiKey.DownArrow, Draw);
+        Assert.Equal("Reset all settings", panel.Rows[panel.Selected].Label);
+        Keep(frames, "panel-long-page.png");
+
+        // A text setting's row open in its field, with the text typed over the selected one.
+        var title = new Setting<string>("window.title", "The title.", "Game");
+        var texts = new Registry();
+        texts.Add(title);
+        texts.Add(new Setting<bool>("window.vsync", "Whether a frame waits.", true));
+        var edited = new PanelModel(texts) { Open = true };
+        var field = new ImGuiPanel(edited);
+        using var other = new ImGuiFrames(640, 200);
+        void DrawField() => field.Draw(other.Size);
+        other.Frame(DrawField);
+        other.Tap(ImGuiKey.Enter, DrawField);
+        other.Tap(ImGuiKey.Enter, DrawField);
+        other.Frame(DrawField);
+        other.Frame(DrawField);
+        other.Type("Lantern", DrawField);
+        Assert.Equal("Lantern", edited.Editing);
+        Keep(other, "panel-text-field.png");
+    }
+
+    [Fact]
     public void The_Console_Leaves_No_Strip_Under_Its_Field_With_A_Hint_Or_Without()
     {
         var registry = Make();
