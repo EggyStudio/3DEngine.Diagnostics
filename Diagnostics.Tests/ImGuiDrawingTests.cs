@@ -742,4 +742,143 @@ public sealed class ImGuiDrawingTests
         Assert.True(frames.Drawn() > 5000, $"{frames.Drawn()} pixels");
         Keep(frames, "console-popup.png");
     }
+
+    // A strip's bar colors as the picture holds them, the fast, slow and stalled frames.
+    private static (int Fast, int Slow, int Stall) Bars(ImGuiFrames frames)
+    {
+        int Count(byte r, byte g, byte b)
+        {
+            var count = 0;
+            for (var i = 0; i < frames.Picture.Length; i += 4)
+                if (frames.Picture[i] == r && frames.Picture[i + 1] == g && frames.Picture[i + 2] == b) count++;
+            return count;
+        }
+
+        return (Count(80, 220, 100), Count(240, 200, 60), Count(240, 80, 70));
+    }
+
+    // The first and last rows and columns of what is not the white ground, within a box of the
+    // picture, or null where the box is all ground.
+    private static (int Left, int Top, int Right, int Bottom)? Extent(ImGuiFrames frames, int left, int top, int right, int bottom)
+    {
+        (int Left, int Top, int Right, int Bottom)? found = null;
+        for (var y = top; y < bottom; y++)
+            for (var x = left; x < right; x++)
+            {
+                var at = (y * frames.Width + x) * 4;
+                if (frames.Picture[at] == 255 && frames.Picture[at + 1] == 255 && frames.Picture[at + 2] == 255) continue;
+                found = found is { } f ? (Math.Min(f.Left, x), Math.Min(f.Top, y), Math.Max(f.Right, x), Math.Max(f.Bottom, y)) : (x, y, x, y);
+            }
+
+        return found;
+    }
+
+    [Fact]
+    public void A_Hidden_Overlay_Draws_Nothing_And_A_Shown_One_Draws_Its_Frame_Times_As_A_Strip()
+    {
+        var overlay = new OverlayModel();
+        var drawn = new ImGuiOverlay(overlay);
+        using var frames = new ImGuiFrames(640, 200);
+        void Draw() => drawn.Draw(frames.Size);
+        for (var i = 0; i < OverlayModel.StripFrames; i++) overlay.Frame(0.010);
+
+        frames.Frame(Draw);
+        Assert.Equal((0, 0), (frames.Vertices, frames.Drawn()));
+
+        // The strip stands under the one line the overlay holds, a bar a frame, all of them fast.
+        overlay.Shown = true;
+        frames.Frame(Draw);
+        var (fast, slow, stall) = Bars(frames);
+        Assert.Equal(OverlayModel.StripFrames * 10, fast);
+        Assert.Equal((0, 0), (slow, stall));
+
+        // Frames slower than 60 and than 30 a second push the oldest off at the left.
+        for (var i = 0; i < 40; i++) overlay.Frame(0.025);
+        for (var i = 0; i < 20; i++) overlay.Frame(0.045);
+        frames.Frame(Draw);
+        (fast, slow, stall) = Bars(frames);
+        Assert.Equal(180 * 10, fast);
+        Assert.Equal(40 * 24, slow);
+        Assert.Equal(20 * 44, stall);
+
+        // The bars end at the strip's foot, under the line of the head, within 240 columns.
+        var strip = Extent(frames, 0, 0, 640, 200)!.Value;
+        Assert.True(strip.Right < 640 && strip.Bottom < 200);
+    }
+
+    [Fact]
+    public void The_Overlay_Stands_As_Two_Columns_Under_A_Strip_And_Goes_Down_Where_The_Window_Is_Narrow()
+    {
+        var overlay = new OverlayModel();
+        overlay.RemoveSection("frame");
+        overlay.AddSection("version", OverlayPlace.Head, () => ["Lantern 1.4"]);
+        overlay.AddSection("beside", OverlayPlace.Beside, () => ["on 6 of 8 cores"]);
+        overlay.AddSection("scene", OverlayPlace.Left, () => ["entities 7", "lights 3"]);
+        overlay.AddSection("passes", OverlayPlace.Right, () => ["shadow 1.2 ms", "forward 3.4 ms"]);
+        overlay.Shown = true;
+        for (var i = 0; i < OverlayModel.StripFrames; i++) overlay.Frame(0.016);
+        var drawn = new ImGuiOverlay(overlay);
+
+        // Wide, the right column is at the top of the window against its right edge, the strip
+        // under the head's line at the left, the left column under the strip.
+        using (var wide = new ImGuiFrames(960, 200))
+        {
+            wide.Frame(() => drawn.Draw(wide.Size));
+            var right = Extent(wide, 600, 0, 960, 60)!.Value;
+            Assert.True(right.Top <= 4 && right.Right >= 950, $"{right}");
+            var left = Extent(wide, 0, 0, 100, 200)!.Value;
+            Assert.True(left.Top <= 4 && left.Bottom > 90, $"{left}");
+            Assert.NotNull(Extent(wide, 260, 0, 500, 24));
+        }
+
+        // Narrow, the right column's lines would meet the strip, so they stand under it.
+        overlay.RemoveSection("beside");
+        overlay.Refresh();
+        using var narrow = new ImGuiFrames(340, 220);
+        narrow.Frame(() => drawn.Draw(narrow.Size));
+        Assert.Null(Extent(narrow, 250, 22, 340, 52));
+        var down = Extent(narrow, 250, 52, 340, 220)!.Value;
+        Assert.True(down.Top >= 52 && down.Right >= 330, $"{down}");
+    }
+
+    [Fact]
+    public void A_Line_Wider_Than_The_Window_Is_Broken_And_Stands_Whole_Over_Its_Rows()
+    {
+        var overlay = new OverlayModel();
+        overlay.RemoveSection("frame");
+        overlay.AddSection("long", OverlayPlace.Left, () => ["driver 595.10, memory 12 of 24 GB used, display 3840 by 2160 at 144 Hz"]);
+        overlay.Shown = true;
+        var drawn = new ImGuiOverlay(overlay);
+
+        using var frames = new ImGuiFrames(300, 200);
+        frames.Frame(() => drawn.Draw(frames.Size));
+        var lines = Extent(frames, 0, 52, 300, 200)!.Value;
+        Assert.True(lines.Right < 300, $"{lines}");
+        Assert.True(lines.Bottom - lines.Top > 2 * 14, $"{lines}");
+    }
+
+    [Fact]
+    public void The_Overlay_Is_Drawn_With_Its_Strip_And_Columns_For_A_Picture()
+    {
+        var overlay = new OverlayModel();
+        overlay.RemoveSection("frame");
+        overlay.AddSection("frame", OverlayPlace.Head, () => ["62 fps, 16.1 ms, 15.8 ms average, 48 fps 1% low"]);
+        overlay.AddSection("version", OverlayPlace.Head, () => ["Lantern 1.4"]);
+        overlay.AddSection("beside", OverlayPlace.Beside, () => ["gpu 6.3 ms", "cpu 4.1 ms"]);
+        overlay.AddSection("scene", OverlayPlace.Left, () => ["camera 12.0, 1.8, -4.5", "entities 1,204", "lights 6, shadows 2"]);
+        overlay.AddSection("system", OverlayPlace.Right, () => ["Linux 7.3, 8 cores", "memory 3.4 of 16 GB", "display 1920 by 1080 at 144 Hz"]);
+        overlay.Shown = true;
+        // A level run, a stretch under 30 frames a second and a few stalls, the oldest at the left.
+        var times = new double[OverlayModel.StripFrames];
+        for (var i = 0; i < times.Length; i++)
+            times[i] = i is > 90 and < 130 ? 0.024 + 0.006 * Math.Sin(i) : i is 150 or 151 or 190 ? 0.046 : 0.0145 + 0.002 * Math.Sin(i * 0.7);
+        foreach (var seconds in times) overlay.Frame(seconds);
+        var drawn = new ImGuiOverlay(overlay);
+
+        using var frames = new ImGuiFrames(640, 220);
+        frames.Frame(() => drawn.Draw(frames.Size));
+        var (fast, slow, stall) = Bars(frames);
+        Assert.True(fast > 0 && slow > 0 && stall > 0, $"{fast} fast, {slow} slow, {stall} stalled");
+        Keep(frames, "overlay-strip-and-columns.png");
+    }
 }

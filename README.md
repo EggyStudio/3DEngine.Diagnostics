@@ -18,6 +18,12 @@ on the opaque black of the console's popup.
 A text setting's row open in its field, the text typed over the selected one, which Enter sets and
 Escape puts away.
 
+![The overlay with its strip of the last 240 frames' times and its columns of lines](.github/assets/readings/2026-12-02-item-17-overlay-strip-and-columns.webp)
+
+The overlay as the ImGui library draws it, the head's lines at the top left with the strip of the
+last 240 frames' times under them, green to 60 frames a second, yellow to 30 and red past it, the
+lines beside it next to it, the left column under both and the right column at the top right.
+
 Diagnostics is a library an engine takes as a git submodule, for what a developer and a player
 reach at the keyboard, console commands and settings in one registry, and the content of the
 console, the debug overlay and the settings panel as plain data a host draws. It references no
@@ -25,8 +31,8 @@ engine, and an engine binds it by filling the hooks it declares and drawing what
 
 The core, `3DEngine.Diagnostics`, stands on .NET alone with no package and no graphics reference,
 which a test of its own holds. `3DEngine.Diagnostics.ImGui` beside it is the one project that
-references Dear ImGui and draws the console and the settings panel, for a host that has an ImGui
-context. The overlay is drawn by the host from its model, with whatever text the host draws.
+references Dear ImGui and draws the console, the settings panel and the overlay, for a host that has
+an ImGui context. A host without one draws the models with whatever text it draws.
 
 ## What it holds
 
@@ -45,7 +51,7 @@ context. The overlay is drawn by the host from its model, with whatever text the
 | `PanelModel`, `PanelPage`, `PanelRow`, `PanelRowKind` and `PanelInput` | The settings panel's content with no drawing, a page for each first word of the settings' names and a host's own pages of settings, actions and text, steered by up, down, left, right, accept and back, and an event for each answer it gets |
 | `DiagnosticKeys` and `KeyAction` | The five keys as text settings a player rebinds, F1 hiding the interface, F2 asking for a screenshot, F3 the overlay, F4 the console and F5 the panel, each taken on its key's release and never by a chord, and disposed to take the settings out |
 | `OpenPanels` | The rule that one panel is open at a time, the overlay, the settings panel, the console and any a host joins, and which one is open, which `DiagnosticKeys.Panels` holds so a host has no code of its own for it |
-| `ImGuiConsole` and `ImGuiPanel` | In `3DEngine.Diagnostics.ImGui`, the console and the settings panel drawn with Dear ImGui in a host's frame, the console's field with history, completion and a hint, the panel steered by ImGui's arrows, Enter, Escape and a pad |
+| `ImGuiConsole`, `ImGuiPanel` and `ImGuiOverlay` | In `3DEngine.Diagnostics.ImGui`, the console, the settings panel and the overlay drawn with Dear ImGui in a host's frame, the console's field with history, completion and a hint, the panel steered by ImGui's arrows, Enter, Escape and a pad, the overlay's columns of lines with the strip of the last 240 frames' times |
 | `SettingsFile` | The settings kept across runs in one text file of name and value lines, only the values a player set that differ from their defaults, with unknown names kept, a line taken by a setting added after the start and written when that setting is set |
 
 ## Taking it into an engine
@@ -264,7 +270,7 @@ if (panel.Open && host.Pressed("Down")) panel.Press(PanelInput.Down);
 
 ### Drawing with ImGui
 
-A host that draws with Dear ImGui references the second project and makes the two drawers once.
+A host that draws with Dear ImGui references the second project and makes the three drawers once.
 Each draws nothing while its model is closed and is called between the host's `NewFrame` and
 `Render` with the window's size in ImGui's units. They draw in the look of the debug overlay, light
 gray text on black at half alpha with no hue, in one palette of their own that they push around
@@ -274,10 +280,12 @@ keep it. A warning line and an error line keep their hue. The font is the host's
 ```csharp
 var drawnConsole = new ImGuiConsole(console);
 var drawnPanel = new ImGuiPanel(panel);
+var drawnOverlay = new ImGuiOverlay(overlay);
 
 // Each frame, inside the host's ImGui frame.
 drawnConsole.Draw(host.WindowSize);
 drawnPanel.Draw(host.WindowSize);
+drawnOverlay.Draw(host.WindowSize);
 foreach (var key in host.KeysPressed) keys.KeyDown(key, typing: drawnConsole.Typing);
 ```
 
@@ -305,6 +313,15 @@ foreach (var key in host.KeysPressed) keys.KeyDown(key, typing: drawnConsole.Typ
   and Escape and a pad's directions, lower face button and right face button from ImGui's keys, so
   a host that feeds ImGui its input feeds the panel, a pad's where the host's backend sets
   `ImGuiBackendFlags.HasGamepad`. A host that steers the model itself turns it off.
+- The overlay is lines on ImGui's foreground list, each on a backing of black at half alpha with
+  light gray text, with no window, header or border, and takes no mouse and no key. The head's
+  lines stand at the top left with the strip of `OverlayModel.FrameTimes` under them and the
+  `OverlayPlace.Beside` lines next to it, the left column under both and the right column at the top
+  right. A right column's line that would meet the left's or the strip goes down under it, and a
+  line wider than the window is broken after its last comma that fits. The strip is a bar a frame,
+  green to 60 frames a second, yellow to 30 and red past it, so a host that drew its own strip
+  and statistics drops them, the head's line `OverlayModel` holds giving the rate, the time, the
+  average and the 1% low.
 - A host without ImGui draws the same models its own way, for the console `ConsoleModel.Lines`,
   `ConsoleModel.Typed`, `ConsoleModel.PopupShown`, `ConsoleModel.Candidates` with
   `ConsoleModel.SelectedIndex` and `ConsoleModel.FirstVisible`, `ConsoleModel.Ghost` and

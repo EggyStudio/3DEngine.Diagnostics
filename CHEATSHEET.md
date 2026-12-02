@@ -303,4 +303,8 @@ ImGuiPanel(PanelModel model);
 bool ReadsKeys { get; set; }                             // Whether the panel reads its six inputs from ImGui's keys while it is open, which it does by default
 float Width { get; set; }                                // The panel's width in ImGui's units, 520 by default
 void Draw(Vector2 window);                               // Draws the panel where its model is open, and nothing where it is not
+
+class ImGuiOverlay                                       // Draws an OverlayModel with Dear ImGui, in a host's ImGui frame
+ImGuiOverlay(OverlayModel model);
+void Draw(Vector2 window);                               // Draws the overlay where its model is shown, and nothing where it is not
 ```

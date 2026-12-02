@@ -328,3 +328,16 @@ the foot row that resets every setting, the title line saying 4-11 of 11, and a 
 open in its field with the text typed. Both stand on the popup's black on a white sheet, and a
 test of the two keeps them drawable on every machine. The render page capture of 2026-11-22 is no
 longer in the README.
+
+Item 17, done. `ImGuiOverlay` in the ImGui library draws the `OverlayModel` on the host's
+foreground list in the neutral look, the head's lines at the top left with the strip of the last
+240 frames' times under them and the lines beside it, the left column under both and the right
+column at the top right. The layout is read against both engines' overlays, the margins, the gap, the
+backing, the strip's 48 high by 50 ms with its bars green to 60 frames a second, yellow to 30 and
+red past it, a right line that would meet the left or the strip going down, and a line wider than
+the window broken after its last comma that fits. The engines drop their own strips and stats
+when they next take the module and draw this, the head's line from the model giving the rate, the
+time, the average and the 1% low. Tests hold a hidden overlay drawing nothing, the strip's bars by
+color and count as frames slow and the oldest go off, the columns' places in a wide and a narrow
+window, and a line broken. The README holds the capture, taken from the drawing tests, on a
+white sheet with a title.

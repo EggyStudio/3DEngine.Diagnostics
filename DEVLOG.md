@@ -17,6 +17,17 @@ black on a white sheet.
 The settings panel on the page of the settings named window with the title row open in its field,
 the text Lantern typed over the selected one, in the popup's opaque black on a white sheet.
 
+![](.github/assets/readings/2026-12-02-item-17-overlay-strip-and-columns.webp)
+The overlay drawn by the ImGui library, the head lines at the top left with the strip of 240 frames
+under them and the lines beside it, the left column under both and the right column at the top
+right, the bars green to 60 frames a second, yellow to 30 and red past it, cut out on a white sheet
+with a title.
+
+Commits that day
+
+- `46f19f4` The README shows the settings panel on a long first page at its reset row and a text row
+  open in its field, each drawn by a test.
+
 ## 2026-11-28
 
 Commits that day
