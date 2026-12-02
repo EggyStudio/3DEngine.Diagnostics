@@ -30,6 +30,8 @@ field, cut out on a white sheet with a title.
 
 Commits that day
 
+- `9f7bb8f` A host's log reaches the console through a writer per level or through the console's own
+  write function, each finished line kept at its level.
 - `2ffa84a` The ImGui library draws the overlay, its strip of frame times beside its lines.
 - `46f19f4` The README shows the settings panel on a long first page at its reset row and a text row
   open in its field, each drawn by a test.

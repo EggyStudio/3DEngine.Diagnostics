@@ -385,6 +385,28 @@ public sealed class ConsoleModel
     }
 
     /// <summary>
+    /// Puts lines into the history before the lines it holds, as a host does with the lines an
+    /// earlier run kept.
+    /// </summary>
+    /// <remarks>
+    /// A line is trimmed, a blank one is left out and a line twice in a row is held once, and the
+    /// newest hundred lines are kept of those and the lines already held. The recall starts again
+    /// at the foot.
+    /// </remarks>
+    /// <param name="lines">The lines, oldest first.</param>
+    public void Remember(IEnumerable<string> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        var joined = new List<string>();
+        foreach (var line in lines.Concat(_history).Select(line => line.Trim()))
+            if (line.Length > 0 && (joined.Count == 0 || joined[^1] != line)) joined.Add(line);
+        if (joined.Count > HistoryDepth) joined.RemoveRange(0, joined.Count - HistoryDepth);
+        _history.Clear();
+        _history.AddRange(joined);
+        (_at, _draft) = (_history.Count, "");
+    }
+
+    /// <summary>
     /// Runs an entered line, writes it and its answer into the console and keeps it in the history.
     /// </summary>
     /// <remarks>

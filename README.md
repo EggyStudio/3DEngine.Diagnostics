@@ -58,6 +58,7 @@ an ImGui context. A host without one draws the models with whatever text it draw
 | `OpenPanels` | The rule that one panel is open at a time, the overlay, the settings panel, the console and any a host joins, and which one is open, which `DiagnosticKeys.Panels` holds so a host has no code of its own for it |
 | `ImGuiConsole`, `ImGuiPanel` and `ImGuiOverlay` | In `3DEngine.Diagnostics.ImGui`, the console, the settings panel and the overlay drawn with Dear ImGui in a host's frame, the console's field with history, completion and a hint, the panel steered by ImGui's arrows, Enter, Escape and a pad, the overlay's columns of lines with the strip of the last 240 frames' times |
 | `SettingsFile` | The settings kept across runs in one text file of name and value lines, only the values a player set that differ from their defaults, with unknown names kept, a line taken by a setting added after the start and written when that setting is set |
+| `HistoryFile` | The console's history kept across runs in one text file beside the settings, a line for each line entered, the newest hundred, read as the console is made and written as the program ends |
 
 ## Taking it into an engine
 
@@ -228,6 +229,16 @@ It stands on these conventions.
   value is unsaved and then hears no event of the registry and writes nothing.
 - `SettingsFile.For` names a game's file, `settings.txt` in a folder of the game's name under the
   system's folder of applications' data, and a host with a folder of its own gives any path.
+- The console's history is kept across runs beside the settings, in the same style. A host makes
+  the file with `HistoryFile.For` and its game's name, which names `history.txt` in the folder of
+  `settings.txt`, or with a path of its own, calls `HistoryFile.Read` with the console as the
+  console is made, so the player's up arrow recalls the lines an earlier run entered, and
+  `HistoryFile.Write` as the program ends, all on the host's thread. `HistoryFile.Dispose` writes
+  once more where the history changed, and a failed write there is told through
+  `HistoryFile.Trouble`. The file holds a line to a history line and the newest hundred, the
+  history's own bound, and is written through a file beside it that takes its place, only where its
+  text would change. `ConsoleModel.Remember` is what `Read` calls, and a host that keeps its lines
+  elsewhere calls it itself.
 
 ### The overlay, the panel and the keys
 

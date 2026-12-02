@@ -355,3 +355,17 @@ a writer in pieces, a line end of two characters, an unfinished line flushed and
 writer refusing, the function form, and two threads writing whole lines. The README holds the
 capture, the console drawn from the drawing tests with a log's lines at Info, Warning and Error, on
 a white sheet with a title.
+
+Item 19, done. `HistoryFile` keeps the console's history beside the settings in the same style
+and place, `history.txt` in the game's folder from `HistoryFile.For`, or at a path a host gives. A
+host reads it as the console is made and writes it as the program ends, and disposing it writes
+once more where the history changed and tells a failed write through `Trouble`. The file is UTF-8
+with a line to a history line, written through a file beside it that takes its place and only where
+its text would change, and a missing file reads as no history. `ConsoleModel.Remember` takes the
+lines the file holds before those already entered, trimmed, blanks left out, a repeat in a row held
+once, and bounded by the history's hundred, the newest. A line that holds a line end is written as
+one line. Tests hold the round trip across two runs with the up arrow recalling the newest, the
+bound with a file of a hundred and fifty lines, blanks, a repeat and a line end of two characters,
+the line end in a line, a failed write told at the dispose, and the file beside the settings. The
+example program is unchanged and the README binding block is not widened. No picture is taken, since
+the history has no drawing of its own beyond the arrows' recall, which the console's pictures show.

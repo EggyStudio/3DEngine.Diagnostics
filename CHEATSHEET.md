@@ -29,6 +29,7 @@ void Write(ConsoleLevel level, string text);             // Writes a text into t
 TextWriter Writer(ConsoleLevel level = ConsoleLevel.Info);  // A writer a host binds to its log, whose every finished line is written into the console at the level given
 IReadOnlyList<ConsoleLine> Lines();                      // Every kept line, oldest first
 void Clear();                                            // Drops every kept line
+void Remember(IEnumerable<string> lines);                // Puts lines into the history before the lines it holds, as a host does with the lines an earlier run kept
 Answer Submit(string line);                              // Runs an entered line, writes it and its answer into the console and keeps it in the history
 Answer Enter();                                          // Runs the line being entered as the Enter key does, and empties it
 void Edit(string text);                                  // The player's edit of the line being entered, which shows the popup
@@ -283,6 +284,16 @@ bool Write(Registry registry);                           // Writes the file from
 void Dispose();                                          // Writes the file once more where a value is unsaved, then stops hearing the registry, so nothing a setting does afterward reaches the file
 string Text(Registry registry);                          // The text Write writes for a registry's settings
 event Action<string>? Trouble;                           // Raised with a sentence where a line of the file was refused by a setting added after the read, or the file could not be written after such a setting was set
+
+class HistoryFile                                        // The console's history kept across runs in one text file beside the settings, a line for each line entered, oldest first
+HistoryFile(string path);                                // Makes the file at a path, which is read and written when asked
+string Path { get; }                                     // The file's path
+HistoryFile For(string game);                            // The file of a game in the player's folder, history.txt in the folder of the game's name beside its settings.txt
+void Read(ConsoleModel console);                         // Reads the file into a console's history, before the lines entered this run
+bool Write(ConsoleModel console);                        // Writes the file from a console's history where its text would change, and says whether it wrote
+void Dispose();                                          // Writes the file once more where the history changed, and writes nothing again
+string Text(ConsoleModel console);                       // The text Write writes for a console's history
+event Action<string>? Trouble;                           // Raised with a sentence where the file could not be written as the program stops
 ```
 
 ## The ImGui library
