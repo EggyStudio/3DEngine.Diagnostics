@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Diagnostics;
 
 /// <summary>What a console's line is, which a console colors and filters by.</summary>
@@ -253,6 +255,91 @@ public sealed class ConsoleModel
     {
         ArgumentNullException.ThrowIfNull(text);
         Append(level, text, byHost: true);
+    }
+
+    /// <summary>
+    /// A writer a host binds to its log, whose every finished line is written into the console at
+    /// the level given.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A host sets it as the target of whatever writes its log, a program's output or the writer
+    /// of a logger, one writer for each level it separates, and the lines arrive as
+    /// <see cref="Write(ConsoleLevel, string)"/> takes them, a repeat counted on the line before
+    /// it. A host whose log calls a function with a level and a text binds
+    /// <see cref="Write(ConsoleLevel, string)"/> itself. Neither takes a package, so the host's
+    /// logging library stays the host's.
+    /// </para>
+    /// <para>
+    /// A line is finished by a line end, <c>\n</c> or <c>\r\n</c>. Flushing leaves the text after
+    /// the last line end in the writer, and disposing it writes that text as a line of its own.
+    /// The writer is safe from any thread as the console is, and a text written at once is
+    /// written in order.
+    /// </para>
+    /// <para>
+    /// A host that writes the console's own <see cref="LineWritten"/> lines to its log must not
+    /// bind that log back to this writer, which would write each line again for ever.
+    /// </para>
+    /// </remarks>
+    /// <param name="level">The level of every line the writer writes.</param>
+    public TextWriter Writer(ConsoleLevel level = ConsoleLevel.Info) => new LineWriter(this, level);
+
+    // Gathers characters into lines and writes each finished line into the console with the lock
+    // of the writer let go, since the console raises its event there.
+    private sealed class LineWriter(ConsoleModel console, ConsoleLevel level) : TextWriter
+    {
+        private readonly StringBuilder _pending = new();
+        private readonly object _gate = new();
+        private bool _closed;
+
+        public override Encoding Encoding => Encoding.UTF8;
+
+        public override void Write(char value) => Take([value]);
+
+        public override void Write(char[] buffer, int index, int count) => Take(buffer.AsSpan(index, count));
+
+        public override void Write(string? value) => Take(value);
+
+        public override void Write(ReadOnlySpan<char> buffer) => Take(buffer);
+
+        private void Take(ReadOnlySpan<char> text)
+        {
+            List<string>? finished = null;
+            lock (_gate)
+            {
+                ObjectDisposedException.ThrowIf(_closed, this);
+                foreach (var character in text)
+                {
+                    if (character != '\n')
+                    {
+                        _pending.Append(character);
+                        continue;
+                    }
+
+                    // The carriage return before a line end belongs to the end.
+                    if (_pending.Length > 0 && _pending[^1] == '\r') _pending.Length--;
+                    (finished ??= []).Add(_pending.ToString());
+                    _pending.Clear();
+                }
+            }
+
+            if (finished is null) return;
+            foreach (var line in finished) console.Write(level, line);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            string? last = null;
+            lock (_gate)
+            {
+                if (!_closed && disposing && _pending.Length > 0) last = _pending.ToString();
+                _pending.Clear();
+                _closed = true;
+            }
+
+            if (last is not null) console.Write(level, last);
+            base.Dispose(disposing);
+        }
     }
 
     // A line a host writes that repeats the last line kept, which a host wrote too, is counted on

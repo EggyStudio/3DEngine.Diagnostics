@@ -774,6 +774,30 @@ public sealed class ImGuiDrawingTests
     }
 
     [Fact]
+    public void The_Console_Is_Drawn_With_A_Hosts_Log_At_Its_Levels_For_A_Picture()
+    {
+        var console = new ConsoleModel(Make()) { Open = true };
+        var drawn = new ImGuiConsole(console) { Height = 0.5f };
+        var info = console.Writer();
+        var warnings = console.Writer(ConsoleLevel.Warning);
+        info.WriteLine("Loaded the scene Lantern in 41 ms.");
+        info.WriteLine("Audio device opened at 48000 Hz.");
+        warnings.WriteLine("The shader cache is cold.");
+        console.Write(ConsoleLevel.Error, "The device was lost.");
+        info.WriteLine("Rebuilt the swap chain.");
+
+        using var frames = new ImGuiFrames(960, 270);
+        void Draw() => drawn.Draw(frames.Size);
+        frames.Frame(Draw);
+        frames.Frame(Draw);
+        Assert.Equal(
+            [ConsoleLevel.Info, ConsoleLevel.Info, ConsoleLevel.Warning, ConsoleLevel.Error, ConsoleLevel.Info],
+            console.Lines().Select(line => line.Level));
+        Assert.True(frames.Drawn() > 2000, $"{frames.Drawn()} pixels");
+        Keep(frames, "console-host-log.png");
+    }
+
+    [Fact]
     public void A_Hidden_Overlay_Draws_Nothing_And_A_Shown_One_Draws_Its_Frame_Times_As_A_Strip()
     {
         var overlay = new OverlayModel();

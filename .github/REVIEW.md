@@ -341,3 +341,17 @@ time, the average and the 1% low. Tests hold a hidden overlay drawing nothing, t
 color and count as frames slow and the oldest go off, the columns' places in a wide and a narrow
 window, and a line broken. The README holds the capture, taken from the drawing tests, on a
 white sheet with a title.
+
+Item 18, done. `ConsoleModel.Writer(level)` answers a `TextWriter` a host binds to its log, one for
+each level it separates, whose every finished line, at `\n` or `\r\n`, is written into the console
+at that level as `Write` takes it, a repeat counted on the line before. Flushing leaves the text
+after the last line end in the writer and disposing it writes that text as a line, and a text in
+pieces joins into its line. A log that calls a function with a level and a text binds
+`ConsoleModel.Write` itself, as `Action<ConsoleLevel, string>`, so the core takes no package and
+holds no logging type. The writer lets go of its own lock before it writes into the console, whose
+event is raised there, and it is safe from two threads. The README says that the console's own
+`LineWritten` is not bound back to a log that writes here. Tests hold the lines at their levels from
+a writer in pieces, a line end of two characters, an unfinished line flushed and disposed, a closed
+writer refusing, the function form, and two threads writing whole lines. The README holds the
+capture, the console drawn from the drawing tests with a log's lines at Info, Warning and Error, on
+a white sheet with a title.

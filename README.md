@@ -24,6 +24,11 @@ The overlay as the ImGui library draws it, the head's lines at the top left with
 last 240 frames' times under them, green to 60 frames a second, yellow to 30 and red past it, the
 lines beside it next to it, the left column under both and the right column at the top right.
 
+![The console with five lines a host's log wrote into it, at their levels](.github/assets/readings/2026-12-02-item-18-console-host-log.webp)
+
+A host's log in the console, written through `ConsoleModel.Writer` and `ConsoleModel.Write`, each
+line at its level, white at Info, orange at Warning and red at Error.
+
 Diagnostics is a library an engine takes as a git submodule, for what a developer and a player
 reach at the keyboard, console commands and settings in one registry, and the content of the
 console, the debug overlay and the settings panel as plain data a host draws. It references no
@@ -164,6 +169,15 @@ It stands on these conventions.
   which is raised by `Submit` and by `Enter`, and so by a drawn console, with the line as entered
   and its `Answer`, whose `Error` carries the exception of a command that threw. It is raised on the
   thread that ran the line, after the line's echo and answer are written.
+- A host's log reaches the console through a sink the host binds, in one of two forms, from any
+  thread. `ConsoleModel.Writer(level)` answers a `TextWriter` that takes the log's text as it
+  comes, a line at each line end, `\n` or `\r\n`, with the text after the last end kept until the
+  writer is flushed and written as a line when it is disposed, one writer for each level the log
+  separates. A log that calls a function with a level and a text binds `ConsoleModel.Write` itself,
+  as `Action<ConsoleLevel, string>`. Each line is kept at its level and a repeat is counted on the
+  line before, as for any line a host writes, and the core takes no package for it. A host that
+  also writes `ConsoleModel.LineWritten` to its log does not bind that log back to the console,
+  which would write each line again for ever.
 - A failure's code is capitals with underscores. The module's own are `NO_SUCH_COMMAND`,
   `BAD_ARGUMENT`, `OUT_OF_RANGE` and `FAILED`, and a host's command gives its own through
   `Answer.Fail`.

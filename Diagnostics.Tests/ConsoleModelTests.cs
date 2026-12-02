@@ -28,6 +28,60 @@ public class ConsoleModelTests
     }
 
     [Fact]
+    public void A_Line_A_Hosts_Log_Writes_Through_A_Writer_Or_A_Function_Shows_At_Its_Level()
+    {
+        var (console, _) = Make();
+        var told = new List<(string Text, ConsoleLevel Level)>();
+        console.LineWritten += (line, _) => told.Add((line.Text, line.Level));
+
+        // A writer a logging library holds, one for a level, takes text as it comes in pieces.
+        var warnings = console.Writer(ConsoleLevel.Warning);
+        warnings.Write("The shader ");
+        warnings.Write("cache is cold.\r\nTwo");
+        warnings.Write(" more\nthe last");
+        warnings.Flush();
+        Assert.Equal(
+            [("The shader cache is cold.", ConsoleLevel.Warning), ("Two more", ConsoleLevel.Warning)],
+            told);
+
+        // Disposing writes what a line end did not finish, and a closed writer takes no more.
+        warnings.Dispose();
+        Assert.Equal(("the last", ConsoleLevel.Warning), told[^1]);
+        Assert.Throws<ObjectDisposedException>(() => warnings.Write("late"));
+
+        // The default level is Info, and a function of level and text is the console's own Write.
+        var info = console.Writer();
+        info.WriteLine("Loaded the level.");
+        Action<ConsoleLevel, string> log = console.Write;
+        log(ConsoleLevel.Error, "The device was lost.");
+        Assert.Equal(
+            [
+                ("The shader cache is cold.", ConsoleLevel.Warning), ("Two more", ConsoleLevel.Warning),
+                ("the last", ConsoleLevel.Warning), ("Loaded the level.", ConsoleLevel.Info),
+                ("The device was lost.", ConsoleLevel.Error),
+            ],
+            told);
+        Assert.Equal(
+            [ConsoleLevel.Warning, ConsoleLevel.Warning, ConsoleLevel.Warning, ConsoleLevel.Info, ConsoleLevel.Error],
+            console.Lines().Select(line => line.Level));
+    }
+
+    [Fact]
+    public void Lines_Written_From_Two_Threads_Through_Writers_Stay_Whole()
+    {
+        var (console, _) = Make();
+        var writers = new[] { console.Writer(), console.Writer(ConsoleLevel.Error) };
+        Parallel.For(0, 2, which =>
+        {
+            for (var i = 0; i < 200; i++) writers[which].WriteLine($"thread {which} line {i}");
+        });
+
+        var lines = console.Lines();
+        Assert.Equal(400, lines.Count);
+        Assert.All(lines, line => Assert.Equal(line.Text.StartsWith("thread 1") ? ConsoleLevel.Error : ConsoleLevel.Info, line.Level));
+    }
+
+    [Fact]
     public void A_Line_In_Gives_Its_Echo_And_Its_Answers_Lines_Out_As_One_Plain_List()
     {
         var (console, _) = Make();

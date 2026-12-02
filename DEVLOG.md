@@ -23,8 +23,14 @@ under them and the lines beside it, the left column under both and the right col
 right, the bars green to 60 frames a second, yellow to 30 and red past it, cut out on a white sheet
 with a title.
 
+![](.github/assets/readings/2026-12-02-item-18-console-host-log.webp)
+The console drawn by the ImGui library with five lines a host's log wrote into it, three at Info in
+white, the shader cache line at Warning in orange and the device line at Error in red, above the
+field, cut out on a white sheet with a title.
+
 Commits that day
 
+- `2ffa84a` The ImGui library draws the overlay, its strip of frame times beside its lines.
 - `46f19f4` The README shows the settings panel on a long first page at its reset row and a text row
   open in its field, each drawn by a test.
 

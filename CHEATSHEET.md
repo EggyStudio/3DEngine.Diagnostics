@@ -11,6 +11,32 @@ follow under a heading of their own.
 
 <!-- written by Cheatsheet.Write from the built library -->
 ```csharp
+class ConsoleModel                                       // A console's content with no drawing, a plain list of every line written, the line being entered with the candidates its start leaves, their selection and the ghost text, and the history, over a Registry
+int DefaultDepth = 2000;                                 // How many lines the console keeps by default, the oldest dropped first
+int PopupRows = 6;                                       // How many rows of candidates the popup shows at most
+ConsoleModel(Registry registry, int depth = 2000, Func<long>? stamp = null);  // Makes a console over a registry
+bool Open { get; set; }                                  // Whether the console is shown, which the console's key turns over
+long Written { get; }                                    // How many lines were ever written, which a drawer compares to know that a line came
+IReadOnlyList<string> History { get; }                   // The lines entered, oldest first, a line entered twice in a row held once
+string Typed { get; set; }                               // The line being entered
+IReadOnlyList<string> Candidates { get; }                // The names or values the word being typed could be, the names that begin with it first and then those with a later dotted part that begins with it, each in order, or none
+bool PopupShown { get; }                                 // Whether the popup of candidates is shown, once the player edited and a candidate is left
+int SelectedIndex { get; }                               // The selected candidate's index, or -1 where there is none
+int FirstVisible { get; }                                // The index of the first of the PopupRows rows the popup shows, which keeps the selected candidate in view
+string Ghost { get; }                                    // The rest of the selected candidate after the word being typed, where the popup shows and the candidate begins with the word, whatever its case, else empty
+string Hint { get; }                                     // What a console shows over the line being entered, a command's usage or a setting in a sentence, of the name typed or of the one name the typed start leaves, or empty
+void Write(ConsoleLevel level, string text);             // Writes a text into the console, a line for each of its lines
+TextWriter Writer(ConsoleLevel level = ConsoleLevel.Info);  // A writer a host binds to its log, whose every finished line is written into the console at the level given
+IReadOnlyList<ConsoleLine> Lines();                      // Every kept line, oldest first
+void Clear();                                            // Drops every kept line
+Answer Submit(string line);                              // Runs an entered line, writes it and its answer into the console and keeps it in the history
+Answer Enter();                                          // Runs the line being entered as the Enter key does, and empties it
+void Edit(string text);                                  // The player's edit of the line being entered, which shows the popup
+void Navigate(int direction);                            // Takes the up key, which is -1, or the down key, which is 1, and moves the popup's selection where the popup shows, past the last candidate to the first and back, else walks the history
+bool Accept();                                           // Fills the selected candidate in place of the word being typed, followed by a space, as the Tab key does, the first candidate where none is selected, and says whether there was one
+event Action<ConsoleLine, bool>? LineWritten;            // Raised for each line kept, with the line as it stands and whether it repeated the line before it, so a host writes every line to its log file, the lines the player entered and their answers among them
+event Action<string, Answer>? LineRun;                   // Raised when a line is run, with the line as it was entered and its answer, however it was entered, Submit or Enter, so a host sees the answer of a line typed into a drawn console, Error among it
+
 class Registry                                           // The commands and the settings of a process by name, in one namespace, and what runs a line
 Registry();                                              // Makes a registry holding its own three commands
 Registry Process { get; }                                // The registry of the process, which a host's generated code adds its commands to
@@ -124,31 +150,6 @@ Whole = 1,                                               // A whole number, an I
 Number = 2,                                              // A number with a fraction, a Single or a Double
 Choice = 3,                                              // One of an enum's names
 Text = 4,                                                // Any text, a String
-
-class ConsoleModel                                       // A console's content with no drawing, a plain list of every line written, the line being entered with the candidates its start leaves, their selection and the ghost text, and the history, over a Registry
-int DefaultDepth = 2000;                                 // How many lines the console keeps by default, the oldest dropped first
-int PopupRows = 6;                                       // How many rows of candidates the popup shows at most
-ConsoleModel(Registry registry, int depth = 2000, Func<long>? stamp = null);  // Makes a console over a registry
-bool Open { get; set; }                                  // Whether the console is shown, which the console's key turns over
-long Written { get; }                                    // How many lines were ever written, which a drawer compares to know that a line came
-IReadOnlyList<string> History { get; }                   // The lines entered, oldest first, a line entered twice in a row held once
-string Typed { get; set; }                               // The line being entered
-IReadOnlyList<string> Candidates { get; }                // The names or values the word being typed could be, the names that begin with it first and then those with a later dotted part that begins with it, each in order, or none
-bool PopupShown { get; }                                 // Whether the popup of candidates is shown, once the player edited and a candidate is left
-int SelectedIndex { get; }                               // The selected candidate's index, or -1 where there is none
-int FirstVisible { get; }                                // The index of the first of the PopupRows rows the popup shows, which keeps the selected candidate in view
-string Ghost { get; }                                    // The rest of the selected candidate after the word being typed, where the popup shows and the candidate begins with the word, whatever its case, else empty
-string Hint { get; }                                     // What a console shows over the line being entered, a command's usage or a setting in a sentence, of the name typed or of the one name the typed start leaves, or empty
-void Write(ConsoleLevel level, string text);             // Writes a text into the console, a line for each of its lines
-IReadOnlyList<ConsoleLine> Lines();                      // Every kept line, oldest first
-void Clear();                                            // Drops every kept line
-Answer Submit(string line);                              // Runs an entered line, writes it and its answer into the console and keeps it in the history
-Answer Enter();                                          // Runs the line being entered as the Enter key does, and empties it
-void Edit(string text);                                  // The player's edit of the line being entered, which shows the popup
-void Navigate(int direction);                            // Takes the up key, which is -1, or the down key, which is 1, and moves the popup's selection where the popup shows, past the last candidate to the first and back, else walks the history
-bool Accept();                                           // Fills the selected candidate in place of the word being typed, followed by a space, as the Tab key does, the first candidate where none is selected, and says whether there was one
-event Action<ConsoleLine, bool>? LineWritten;            // Raised for each line kept, with the line as it stands and whether it repeated the line before it, so a host writes every line to its log file, the lines the player entered and their answers among them
-event Action<string, Answer>? LineRun;                   // Raised when a line is run, with the line as it was entered and its answer, however it was entered, Submit or Enter, so a host sees the answer of a line typed into a drawn console, Error among it
 
 record struct ConsoleLine                                // One line a console shows
 ConsoleLine(string Text, ConsoleLevel Level, int Count = 1, long Index = 0, long Stamp = 0);
